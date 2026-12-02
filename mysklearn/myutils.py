@@ -65,3 +65,16 @@ def give_discretized_value(value: float, bounds: list, labels: list) -> str:
 
     return labels[-1]
 
+def y_n_pie_chart(y,idx_list):
+    on_time = [] 
+    delayed = []
+
+    for i in idx_list:
+        if y[i] == 1:
+            delayed.append(i)
+        elif y[i] == 0:
+            on_time.append(i)
+
+
+    return delayed,on_time
+
