@@ -206,12 +206,18 @@ def majority_vote(instances):
 
 
 # Returns a nested list using recursion
-def tdidt(instances, available_attributes, header, attribute_values, parent_size) -> list:
+def tdidt(instances, available_attributes, header, attribute_values, parent_size, F=None) -> list:
     """
     Recursive builds decision tree in tdidt format
     """
-    best_attr = select_attribute(instances, available_attributes, header, attribute_values)
-    available_attributes.remove(best_attr)
+    if F is None:
+        best_attr = select_attribute(instances, available_attributes, header, attribute_values)
+        available_attributes.remove(best_attr)
+
+    else:
+        attr_subset = random_attribute_subset(available_attributes, F)
+        best_attr = select_attribute(instances, attr_subset, header, attribute_values)
+        available_attributes.remove(best_attr)
 
     tree = ["Attribute", best_attr]
     partitions = partition_instances(instances, best_attr, header, attribute_values)
@@ -257,7 +263,8 @@ def tdidt(instances, available_attributes, header, attribute_values, parent_size
                             available_attributes.copy(),
                             header,
                             attribute_values,
-                            len(instances)
+                            len(instances),
+                            F
                             )
             subtree.append(subsubtree)
 

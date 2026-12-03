@@ -69,6 +69,64 @@ def random_stratified_subsample(X: list[list], y: list, test_size: float, random
 
     return training_indices, testing_indices
 
+def bootstrap_sample(X, y=None, n_samples=None, random_state=None):
+    """Split dataset into bootstrapped training set and out of bag test set.
+
+    Args:
+        X(list of list of obj): The list of samples
+        y(list of obj): The target y values (parallel to X)
+            Default is None (in this case, the calling code only wants to sample X)
+        n_samples(int): Number of samples to generate. If left to None (default) this is automatically
+            set to the first dimension of X.
+        random_state(int): integer used for seeding a random number generator for reproducible results
+
+    Returns:
+        X_sample(list of list of obj): The list of samples
+        X_out_of_bag(list of list of obj): The list of "out of bag" samples (e.g. left-over samples)
+        y_sample(list of obj): The list of target y values sampled (parallel to X_sample)
+            None if y is None
+        y_out_of_bag(list of obj): The list of target y values "out of bag" (parallel to X_out_of_bag)
+            None if y is None
+    Notes:
+        Loosely based on sklearn's resample():
+            https://scikit-learn.org/stable/modules/generated/sklearn.utils.resample.html
+        Sample indexes of X with replacement, then build X_sample and X_out_of_bag
+            as lists of instances using sampled indexes (use same indexes to build
+            y_sample and y_out_of_bag)
+    """
+    X_sample = []
+    y_sample = None
+    X_out_of_bag = []
+    y_out_of_bag = None
+
+    if y is not None:
+        y_sample = []
+        y_out_of_bag = []
+
+    if random_state is not None:
+        np.random.seed(random_state)
+
+    if n_samples is None:
+        n_samples = len(X)
+
+    sampled_indices = np.random.choice(len(X), size=n_samples, replace=True)
+    out_of_bag_indices = [
+    i for i in range(len(X)) if i not in sampled_indices
+    ]
+
+    for ind in sampled_indices:
+        X_sample.append(X[ind])
+        if y is not None:
+            y_sample.append(y[ind])
+
+    for ind in out_of_bag_indices:
+        X_out_of_bag.append(X[ind])
+        if y is not None:
+            y_out_of_bag.append(y[ind])
+
+    return X_sample, X_out_of_bag, y_sample, y_out_of_bag
+    # X_sample = train, X_out_of_bag = validation
+
 def confusion_matrix(y_true, y_pred, labels):
     """Compute confusion matrix to evaluate the accuracy of a classification.
 
