@@ -1,5 +1,6 @@
 import myutils
 import myevaluation
+import numpy as np
 
 class MyNaiveBayesClassifier:
     """Represents a Naive Bayes classifier.
@@ -231,16 +232,19 @@ class MyRandomForestClassifier:
     def __init__(self):
         """Initializer for MyRandomForestClassifier.
         """
-        self.X_remainder
-        self.y_remainder
+        self.X_remainder = None
+        self.y_remainder = None
         self.trees = None
         self.header = None
 
     # N is the overall number of trees generated
     # M is the number of best trees chosen
     # F is the size of attribute subsets
-    def fit(self, X_remainder, y_remainder, N, M, F):
+    def fit(self, X_remainder, y_remainder, N, M, F, random_state=None):
         
+        if random_state is not None:
+            np.random.seed(random_state)
+
         self.X_remainder = X_remainder
         self.y_remainder = y_remainder
 
@@ -253,7 +257,11 @@ class MyRandomForestClassifier:
 
         for _ in range(N):
             train = []
+            
             X_train, X_validation, y_train, y_validation = myevaluation.bootstrap_sample(X_remainder, y_remainder)
+            
+            while len(X_validation) == 0:
+                X_train, X_validation, y_train, y_validation = myevaluation.bootstrap_sample(X_remainder, y_remainder)
             
             for i, instance in enumerate(X_train):
                 combined_instance = instance + [y_train[i]]
