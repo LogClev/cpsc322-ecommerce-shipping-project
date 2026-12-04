@@ -78,3 +78,16 @@ def y_n_pie_chart(y,idx_list):
 
     return delayed,on_time
 
+def encode_warehouses(X):
+    warehouse_dict = {'A':[],'B':[],'C':[],'D':[],'F':[]}
+
+    for instance in range(len(X)):
+       for key in warehouse_dict.keys():
+            if key == X[instance][0]:
+                warehouse_dict[key].append(1)
+            else:
+                warehouse_dict[key].append(0)
+
+    print(warehouse_dict)
+
+
