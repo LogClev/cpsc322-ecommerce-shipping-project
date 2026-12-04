@@ -72,6 +72,9 @@ def give_discretized_value(value: float, bounds: list, labels: list) -> str:
     return labels[-1]
 
 def y_n_pie_chart(y,idx_list):
+    """
+    Splits one vector into two, one for the positive class and one for the negative class. 
+    """
     on_time = [] 
     delayed = []
 
@@ -85,6 +88,9 @@ def y_n_pie_chart(y,idx_list):
     return delayed,on_time
 
 def encode_warehouses(X):
+    """
+    Encodes the warehouse column of the dataset using One-Hot Encoding
+    """
     warehouse_dict = {'A':[],'B':[],'C':[],'D':[],'F':[]}
 
     for instance in range(len(X)):
@@ -93,9 +99,63 @@ def encode_warehouses(X):
                 warehouse_dict[key].append(1)
             else:
                 warehouse_dict[key].append(0)
+    return warehouse_dict
 
-    print(warehouse_dict)
+def encode_shipping_method(X):
+    """
+    Encodes the shipping method column of the dataset using One-Hot Encoding.
+    """
+    shipping_method_dict = {'Flight':[],'Ship':[],'Road':[]}
+    for instance in range(len(X)):
+        for key in shipping_method_dict.keys():
+            if key == X[instance][1]:
+                shipping_method_dict[key].append(1)
+            else:
+                shipping_method_dict[key].append(0)
+    return shipping_method_dict
 
+def encode_importance(X):
+    """
+    Encodes the importance column of the dataset using ordinal encoding.
+    """
+    encoded_importance = []
+
+    for instance in range(len(X)):
+        if X[instance][4] == 'low':
+            encoded_importance.append(0)
+        elif X[instance][4] == 'medium':
+            encoded_importance.append(1)
+        else:
+            encoded_importance.append(2)
+
+    return encoded_importance
+
+def encode_m_f(X):
+    """
+    Encodes the M/F column of the dataset, with 1 indicating Male and 0 indicating Female.
+    """
+    encoded_m_f =[]
+    for instance in range(len(X)):
+        if X[instance][5] == 'M':
+            encoded_m_f.append(1)
+        else:
+            encoded_m_f.append(0)
+
+    return encoded_m_f
+        
+def normalize(values:list):
+    """
+    Normalizes a vector using Min-Max Scaling
+    """
+    normalized_values = []
+    maximum = max(values)
+    minimum = min(values)
+    range = maximum-minimum
+
+    for val in values:
+        normalized_values.append((val-minimum)/range)
+
+    return normalized_values
 
 def get_attribute_unique_values(X_train, header) -> dict:
     """
