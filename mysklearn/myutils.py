@@ -1,3 +1,9 @@
+"Provides reusable utility functions"
+import math
+from typing import Any
+import mysklearn.myevaluation as eval
+import numpy as np
+
 def get_value_counts(values: list) -> dict:
     """
     Count the frequency of each unique value in a list.
@@ -90,4 +96,277 @@ def encode_warehouses(X):
 
     print(warehouse_dict)
 
+
+def get_attribute_unique_values(X_train, header) -> dict:
+    """
+    Finds unique values of each attribute
+    Returns a dict with attribute name as the key
+    and sorted unique values (list) as value
+    """
+    unique_vals = {}
+    for i, col_name in enumerate(header):
+        values = []
+        for j in range(len(X_train)):
+            curr_value = X_train[j][i]
+            if curr_value not in values:
+                values.append(curr_value)
+
+        values.sort()
+        unique_vals[col_name] = values
+
+    return unique_vals
+
+def compute_entropy(class_labels) -> float:
+    """
+    Calculates entropy of a partition given the
+    current class labels
+    """
+    entropy = 0
+    labels_occurence_dict = {}
+    total = len(class_labels)
+    for label in class_labels:
+        if label not in labels_occurence_dict:
+            labels_occurence_dict[label] = 1
+        else:
+            labels_occurence_dict[label] += 1
+
+    for clss in labels_occurence_dict:
+        clss_prob = labels_occurence_dict[clss] / total
+        entropy += clss_prob * math.log2(clss_prob)
+
+    entropy *= -1
+
+    return entropy
+
+def partition_instances(instances, split_attribute, header, attribute_values) -> dict:
+    """
+    Creates a dict of attribute values (keys)
+    with corresponding instances (values)
+    based on a split attribute
+    """
+    split_index = header.index(split_attribute)
+
+    partititons = {}
+    for val in attribute_values[split_attribute]:
+        partititons[val] = []
+
+    for instance in instances:
+        partititons[instance[split_index]].append(instance)
+
+    return partititons
+
+def select_attribute(instances, available_attributes, header, attribute_values) -> Any:
+    """
+    Select the attribute that leads to the lowest
+    resulting entropy after partitioning
+    """
+    curr_min = [None, float("inf")]
+    total_instances = len(instances)
+
+    for attr in available_attributes:
+        new_entropy = 0
+        partitions = partition_instances(instances, attr, header, attribute_values)
+        for _, partitioned_instances in partitions.items():
+            clss_labels = []
+            for instance in partitioned_instances:
+                clss_labels.append(instance[-1])
+            pre_weighted_entropy = compute_entropy(clss_labels)
+            weight = len(partitioned_instances) / total_instances
+            weighted_entropy = weight * pre_weighted_entropy
+            new_entropy += weighted_entropy
+
+        if new_entropy < curr_min[1]:
+            curr_min = [attr, new_entropy]
+
+    return curr_min[0]
+
+def all_same_class(instances) -> bool:
+    """
+    Checks if all provided instances share the
+    same class
+    """
+    if len(instances) == 0:
+        return False
+    
+    first_class = instances[0][-1]
+    for i in range(1, len(instances)):
+        if instances[i][-1] != first_class:
+            return False
+
+    return True
+
+
+def majority_vote(instances):
+    """
+    Returns the majority vote of the instances classes
+    """
+    majority = [None, 0]
+    clss_occurrences = {}
+    for instance in instances:
+        if instance[-1] not in clss_occurrences:
+            clss_occurrences[instance[-1]] = 1
+        else:
+            clss_occurrences[instance[-1]] += 1
+
+    for clss, count in clss_occurrences.items():
+        if count == majority[1] and clss < majority[0]:
+            majority = [clss, count]
+
+        elif count > majority[1]:
+            majority = [clss, count]
+
+    return majority[0]
+
+
+# Returns a nested list using recursion
+def tdidt(instances, available_attributes, header, attribute_values, parent_size, F=None) -> list:
+    """
+    Recursive builds decision tree in tdidt format
+    """
+    if F is None:
+        best_attr = select_attribute(instances, available_attributes, header, attribute_values)
+        available_attributes.remove(best_attr)
+
+    else:
+        attr_subset = random_attribute_subset(available_attributes, F)
+        best_attr = select_attribute(instances, attr_subset, header, attribute_values)
+        available_attributes.remove(best_attr)
+
+    tree = ["Attribute", best_attr]
+    partitions = partition_instances(instances, best_attr, header, attribute_values)
+
+    for value, partitioned_instances in partitions.items():
+        subtree = ["Value", value]
+
+        # check case 1 (all same class)
+        if all_same_class(partitioned_instances):
+            leaf = ["Leaf",
+                    partitioned_instances[0][-1],
+                    len(partitioned_instances),
+                    len(instances)
+                    ]
+            subtree.append(leaf)
+
+        # check case 2 (no more availlable attributes
+        # to split on)
+        elif (len(partitioned_instances) > 0 and
+              len(available_attributes) == 0):
+            majority_clss = majority_vote(partitioned_instances)
+            leaf = ["Leaf", 
+                    majority_clss,
+                    len(partitioned_instances),
+                    len(instances)
+                    ]
+            subtree.append(leaf)
+
+        # check case 3 (an empty partition)
+        # need to backtrack and create a leaf
+        elif len(partitioned_instances) == 0:
+            majority_clss = majority_vote(instances)
+            leaf = ["Leaf",
+                    majority_clss,
+                    len(instances),
+                    parent_size
+                    ]
+            return leaf
+
+        # we need to continue building subtrees
+        else:
+            subsubtree = tdidt(partitioned_instances,
+                            available_attributes.copy(),
+                            header,
+                            attribute_values,
+                            len(instances),
+                            F
+                            )
+            subtree.append(subsubtree)
+
+        tree.append(subtree)
+
+    return tree
+
+def tdidt_predict(tree, instance, header) -> Any:
+    """
+    Makes a prediction of an instance's class
+    given a tree
+    """
+    # reached a leaf
+    if tree[0] == "Leaf":
+        return tree[1]
+
+    # splitting on an attribute
+    split_attr = tree[1]
+    split_attr_ind = header.index(split_attr)
+    instance_value = instance[split_attr_ind]
+
+    # loop through following branches
+    for branch in tree[2:]:
+        if branch[1] == instance_value:
+            return tdidt_predict(branch[2], instance, header)
+
+
+def tdidt_print_rules(tree, conditions, header, attribute_names, class_name):
+    """
+    Prints the decision tree rules as the tree is
+    recursively navigated
+    """
+    if tree[0] == "Leaf":
+        rule = " AND ".join(conditions)
+        print(f"IF {rule} THEN {class_name} = {tree[1]}")
+        return
+
+    # splitting on an attribute
+    split_attr = tree[1]
+    if attribute_names is None:
+        display_name = split_attr
+    else:
+        split_attr_index = header.index(split_attr)
+        display_name = attribute_names[split_attr_index]
+
+    # Loop through all branches
+    for branch in tree[2:]:
+        condition = f"{display_name} == {branch[1]}"
+        new_conditions = conditions + [condition]
+        tdidt_print_rules(branch[2], new_conditions, header, attribute_names, class_name)
+
+
+def get_input_subset(X, needed_attributes, header) -> list:
+    """
+    Creates an input subset given a list of subset attributes
+    """
+    needed_indexes = []
+    for needed in needed_attributes:
+        ind = header.index(needed)
+        needed_indexes.append(ind)
+
+    X_subset = []
+    for instance in X:
+        instance_sub = []
+        for ind in needed_indexes:
+            instance_sub.append(instance[ind])
+        X_subset.append(instance_sub)
+
+    return X_subset
+
+# F is the attribute subset size
+def random_attribute_subset(available_attributes, F):
+    F = min(len(available_attributes), F)
+    return np.random.choice(available_attributes, 
+                            F, 
+                            replace=False).tolist()
+
+# M is the number of best trees selected
+def select_best_trees(trees, accuracies, M):
+    best_trees = []
+    trees_cpy = trees.copy()
+    accuracies_cpy = accuracies.copy()
+    
+    for _ in range(M):
+        mx = max(accuracies_cpy)
+        mx_index = accuracies_cpy.index(mx)
+        accuracies_cpy.pop(mx_index)
+        curr_best = trees_cpy.pop(mx_index)
+        best_trees.append((curr_best, mx))
+    
+    return best_trees
 
