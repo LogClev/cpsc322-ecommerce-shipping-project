@@ -2,7 +2,9 @@
 import math
 from typing import Any
 import mysklearn.myevaluation as eval
+import mysklearn.myclassifiers as classifiers
 import numpy as np
+import copy
 
 def get_value_counts(values: list) -> dict:
     """
@@ -410,6 +412,11 @@ def get_input_subset(X, needed_attributes, header) -> list:
 
 # F is the attribute subset size
 def random_attribute_subset(available_attributes, F):
+    """
+    Gives a subset of available attributes based 
+    on hyperparamter F (if smaller than the num
+    of available attributes)
+    """
     F = min(len(available_attributes), F)
     return np.random.choice(available_attributes, 
                             F, 
@@ -417,6 +424,10 @@ def random_attribute_subset(available_attributes, F):
 
 # M is the number of best trees selected
 def select_best_trees(trees, accuracies, M):
+    """
+    Chooses best trees from list based on hyperparameter M
+    and corresponding tree accuracies
+    """
     best_trees = []
     trees_cpy = trees.copy()
     accuracies_cpy = accuracies.copy()
@@ -426,7 +437,75 @@ def select_best_trees(trees, accuracies, M):
         mx_index = accuracies_cpy.index(mx)
         accuracies_cpy.pop(mx_index)
         curr_best = trees_cpy.pop(mx_index)
-        best_trees.append((curr_best, mx))
+        best_trees.append(curr_best)
     
     return best_trees
 
+
+def evaluate_random_forest(X, y, attributes, N, M, F, runs=5,):
+    """
+    Repeatedly runs random forest model at specific
+    hyperparameter tunings. Returns the average model
+    accuracies and a list of confusion matrices.
+    Ensures stratified subsample and fit per run
+    utilize the same random state for equal testing.
+    """
+    accuracy_total = 0
+    confusion_matrices = []
+
+
+    for run in range(runs):
+        forest = classifiers.MyRandomForestClassifier()
+        remainder_ind, test_ind = eval.random_stratified_subsample(X, y, 1/3, run + 1)
+        X_remainder = []
+        y_remainder = []
+        X_test = []
+        y_test = []
+
+        for ind_r in remainder_ind:
+            X_remainder.append(X[ind_r])
+            y_remainder.append(y[ind_r])
+
+        for ind_t in test_ind:
+            X_test.append(X[ind_t])
+            y_test.append(y[ind_t])
+
+        X_remainder_discrete, X_test_discrete = discretize_data(X_remainder, 
+                                                                X_test, 
+                                                                attributes)
+
+        forest.fit(X_remainder_discrete, y_remainder, N, M, F, run + 1)
+        predictions = forest.predict(X_test_discrete)
+
+        accuracy = eval.accuracy_score(y_test, predictions)
+        accuracy_total += accuracy
+
+        confusion_matrix = eval.confusion_matrix(y_test, predictions, [0, 1])
+        confusion_matrices.append(confusion_matrix)
+
+    average_accuracy = accuracy_total / runs
+
+    return average_accuracy, confusion_matrices
+
+
+def discretize_data(X_train, X_test, attributes):
+    X_train_discrete = copy.deepcopy(X_train)
+    X_test_discrete = copy.deepcopy(X_test)
+
+    for index, labels in attributes:
+        values = [row[index] for row in X_train]
+        bounds = get_discretized_bounds(values, len(labels))
+
+        for row in X_train_discrete:
+            row[index] = give_discretized_value(
+                row[index], bounds, labels
+            )
+
+        for row in X_test_discrete:
+            row[index] = give_discretized_value(
+                row[index], bounds, labels
+            )
+
+    return X_train_discrete, X_test_discrete
+
+    
