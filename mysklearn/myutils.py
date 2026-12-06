@@ -449,11 +449,11 @@ def evaluate_random_forest(X, y, attributes, N, M, F, runs=5,):
     """
     accuracy_total = 0
     confusion_matrices = []
-    forest = classifiers.MyRandomForestClassifier()
 
 
-    while runs != 0:
-        remainder_ind, test_ind = eval.random_stratified_subsample()
+    for run in range(runs):
+        forest = classifiers.MyRandomForestClassifier()
+        remainder_ind, test_ind = eval.random_stratified_subsample(X, y, 1/3, run + 1)
         X_remainder = []
         y_remainder = []
         X_test = []
@@ -471,19 +471,19 @@ def evaluate_random_forest(X, y, attributes, N, M, F, runs=5,):
                                                                 X_test, 
                                                                 attributes)
 
-        forest.fit(X_remainder_discrete, y_remainder, N, M, F)
+        forest.fit(X_remainder_discrete, y_remainder, N, M, F, run + 1)
         predictions = forest.predict(X_test_discrete)
 
         accuracy = eval.accuracy_score(y_test, predictions)
-        accuracy_total.append(accuracy)
+        accuracy_total += accuracy
 
-        confusion_matrix = eval.confusion_matrix(y_test, predictions)
+        confusion_matrix = eval.confusion_matrix(y_test, predictions, [0, 1])
         confusion_matrices.append(confusion_matrix)
 
-        runs -= 1
-
     average_accuracy = accuracy_total / runs
+
     return average_accuracy, confusion_matrices
+
 
 def discretize_data(X_train, X_test, attributes):
     X_train_discrete = copy.deepcopy(X_train)
