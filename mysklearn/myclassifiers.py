@@ -1,5 +1,5 @@
-import myutils
-import myevaluation
+import mysklearn.myutils as myutils
+import mysklearn.myevaluation as myevaluation
 import numpy as np
 
 class MyNaiveBayesClassifier:

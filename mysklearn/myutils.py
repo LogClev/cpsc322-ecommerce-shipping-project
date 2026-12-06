@@ -353,7 +353,7 @@ def select_best_trees(trees, accuracies, M):
         mx_index = accuracies_cpy.index(mx)
         accuracies_cpy.pop(mx_index)
         curr_best = trees_cpy.pop(mx_index)
-        best_trees.append((curr_best, mx))
+        best_trees.append(curr_best)
     
     return best_trees
 
