@@ -441,11 +441,14 @@ def select_best_trees(trees, accuracies, M):
     
     return best_trees
 
+
 def evaluate_random_forest(X, y, attributes, N, M, F, runs=5,):
     """
     Repeatedly runs random forest model at specific
     hyperparameter tunings. Returns the average model
     accuracies and a list of confusion matrices.
+    Ensures stratified subsample and fit per run
+    utilize the same random state for equal testing.
     """
     accuracy_total = 0
     confusion_matrices = []
