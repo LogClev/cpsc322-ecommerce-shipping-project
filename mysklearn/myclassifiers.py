@@ -313,3 +313,148 @@ class MyRandomForestClassifier:
             print(f"Tree {i} Rules:")
             myutils.tdidt_print_rules(tree, [], self.header, attribute_names, class_name)
             print("")
+
+class MyKNeighborsClassifier:
+    """Represents a simple k nearest neighbors classifier.
+
+    Attributes:
+        n_neighbors(int): number of k neighbors
+        X_train(list of list of numeric vals): The list of training instances (samples).
+                The shape of X_train is (n_train_samples, n_features)
+        y_train(list of obj): The target y values (parallel to X_train).
+            The shape of y_train is n_samples
+
+    Notes:
+        Loosely based on sklearn's KNeighborsClassifier:
+            https://scikit-learn.org/stable/modules/generated/sklearn.neighbors.KNeighborsClassifier.html
+        Terminology: instance = sample = row and attribute = feature = column
+        Assumes data has been properly normalized before use.
+    """
+    def __init__(self, n_neighbors=3):
+        """Initializer for MyKNeighborsClassifier.
+
+        Args:
+            n_neighbors(int): number of k neighbors
+        """
+        self.n_neighbors = n_neighbors
+        self.X_train = None
+        self.y_train = None
+
+    def fit(self, X_train, y_train):
+        """Fits a kNN classifier to X_train and y_train.
+
+        Args:
+            X_train(list of list of numeric vals): The list of training instances (samples).
+                The shape of X_train is (n_train_samples, n_features)
+            y_train(list of obj): The target y values (parallel to X_train)
+                The shape of y_train is n_train_samples
+
+        Notes:
+            Since kNN is a lazy learning algorithm, this method just stores X_train and y_train
+        """
+        self.X_train = X_train
+        self.y_train = y_train
+
+        
+    def kneighbors(self, X_test):
+        """Determines the k closes neighbors of each test instance.
+
+        Args:
+            X_test(list of list of numeric vals): The list of testing samples
+                The shape of X_test is (n_test_samples, n_features)
+
+        Returns:
+            distances(list of list of float): 2D list of k nearest neighbor distances
+                for each instance in X_test
+            neighbor_indices(list of list of int): 2D list of k nearest neighbor
+                indices in X_train (parallel to distances)
+        """
+        big_dist_list = []
+        # compute list of distances for each instance. Each attribute
+        # in X_test compared to each attribute in X_train
+
+        for test in range(len(X_test)):
+            instance_distances = []
+            for attr in range(len(X_test[test])):
+                attr_distances = []
+                for inst in range(len(self.X_train)):
+                    squared_dist = (abs(X_test[test][attr]-self.X_train[inst][attr]))**2
+                    attr_distances.append(squared_dist)
+                instance_distances.append(attr_distances)
+            big_dist_list.append(instance_distances)
+
+        regrouped_distances = []
+        # transpose the last two rows
+        for instance_distances in big_dist_list:
+            regrouped = [list(train_inst) for train_inst in zip(*instance_distances)]
+            regrouped_distances.append(regrouped)
+
+        total_dist_list =[]
+        # computing euclidian distance for each attribute and instance
+
+        for x_test in range(len(regrouped_distances)):
+            medium_dist_list=[]
+            for attr in range(len(regrouped_distances[x_test])):
+                total_dist = np.sqrt(sum(regrouped_distances[x_test][attr]))
+                medium_dist_list.append(total_dist)
+            total_dist_list.append(medium_dist_list)
+
+        # finding the k closest neighbors 
+        large_dist_list = []
+        large_index_list = []
+        for x_test in range(len(total_dist_list)):
+            index_list = []
+            dist_list = []
+            for i in range(len(total_dist_list[x_test])):
+                if len(total_dist_list[x_test]) < self.n_neighbors:
+                    print('Invalid Dimensions for kNN...')
+                else:
+                    if len(index_list) == self.n_neighbors:
+                        if total_dist_list[x_test][i] < max(dist_list):
+                            maximum = max(dist_list)
+                            idx = dist_list.index(maximum)
+                            dist_list.pop(idx)
+                            index_list.pop(idx)
+                            dist_list.append(total_dist_list[x_test][i])
+                            index_list.append(i)
+
+                    else:
+                        index_list.append(i)
+                        dist_list.append(total_dist_list[x_test][i])
+            large_dist_list.append(dist_list)
+            large_index_list.append(index_list)
+
+        return large_index_list,large_dist_list
+
+    def predict(self, X_test):
+        """Makes predictions for test instances in X_test.
+
+        Args:
+            X_test(list of list of numeric vals): The list of testing samples
+                The shape of X_test is (n_test_samples, n_features)
+
+        Returns:
+            y_predicted(list of obj): The predicted target y values (parallel to X_test)
+        """
+        idxs, dists = self.kneighbors(X_test)
+        all_y_vals = []
+        for x_test in range(len(idxs)):
+            y_vals = []
+            for idx in (idxs[x_test]):
+                y_vals.append(self.y_train[idx])
+            all_y_vals.append(y_vals)
+
+        preds_list = []
+        for val in range(len(all_y_vals)):
+            value_dict = {}
+            for i in all_y_vals[val]:
+                if i in value_dict.keys():
+                    value_dict[i] = value_dict[i]+1
+                else:
+                    value_dict.setdefault(i,1)
+            pred = max(value_dict,key=value_dict.get)
+            preds_list.append(pred)
+
+
+
+        return preds_list
