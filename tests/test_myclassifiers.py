@@ -1,3 +1,4 @@
+
 import mysklearn.myutils as utils
 import mysklearn.myclassifiers as classifiers
 import numpy as np
@@ -101,6 +102,123 @@ def test_random_forest_predict():
 
     predictions = forest.predict(X_test)
     assert predictions == ["False", "False", "True"]
+
+def test_kneighbors_classifier_kneighbors():
+    X_train_class_example1 = [[1, 1], [1, 0], [0.33, 0], [0, 0]]
+    y_train_class_example1 = ["bad", "bad", "good", "good"]
+
+    knn_clf = classifiers.MyKNeighborsClassifier(n_neighbors=3)
+    knn_clf.fit(X_train_class_example1,y_train_class_example1)
+    idxs, dists = knn_clf.kneighbors([[0,1]])
+    assert idxs == [[0,2,3]]
+
+    X_train_class_example2 = [
+        [3, 2],
+        [6, 6],
+        [4, 1],
+        [4, 4],
+        [1, 2],
+        [2, 0],
+        [0, 3],
+        [1, 6]]
+
+    y_train_class_example2 = ["no", "yes", "no", "no", "yes", "no", "yes", "yes"]
+
+    knn_clf2 = classifiers.MyKNeighborsClassifier(n_neighbors=3)
+    knn_clf.fit(X_train_class_example2,y_train_class_example2)
+    idxs, dists = knn_clf.kneighbors([[3,5]])
+
+    assert idxs == [[0,3,7]]
+
+    X_train_bramer_example = [
+    [0.8, 6.3],
+    [1.4, 8.1],
+    [2.1, 7.4],
+    [2.6, 14.3],
+    [6.8, 12.6],
+    [8.8, 9.8],
+    [9.2, 11.6],
+    [10.8, 9.6],
+    [11.8, 9.9],
+    [12.4, 6.5],
+    [12.8, 1.1],
+    [14.0, 19.9],
+    [14.2, 18.5],
+    [15.6, 17.4],
+    [15.8, 12.2],
+    [16.6, 6.7],
+    [17.4, 4.5],
+    [18.2, 6.9],
+    [19.0, 3.4],
+    [19.6, 11.1]]
+
+    y_train_bramer_example = ["-", "-", "-", "+", "-", "+", "-", "+", "+", "+", "-", "-", "-",\
+           "-", "-", "+", "+", "+", "-", "+"]
+
+    knn_clf3 = classifiers.MyKNeighborsClassifier(n_neighbors=5)
+    knn_clf3.fit(X_train_bramer_example,y_train_bramer_example)
+    idxs, dists = knn_clf3.kneighbors([[9.1,11.0]])
+
+    assert idxs == [[4,5,6,7,8]]
+
+
+def test_kneighbors_classifier_predict():
+    X_train_class_example1 = [[1, 1], [1, 0], [0.33, 0], [0, 0]]
+    y_train_class_example1 = ["bad", "bad", "good", "good"]
+
+    knn_clf = classifiers.MyKNeighborsClassifier(n_neighbors=3)
+    knn_clf.fit(X_train_class_example1,y_train_class_example1)
+    preds = knn_clf.predict([[0,1]])
+    assert preds == ['good']
+
+    X_train_class_example2 = [
+        [3, 2],
+        [6, 6],
+        [4, 1],
+        [4, 4],
+        [1, 2],
+        [2, 0],
+        [0, 3],
+        [1, 6]]
+
+    y_train_class_example2 = ["no", "yes", "no", "no", "yes", "no", "yes", "yes"]
+
+    knn_clf2 = classifiers.MyKNeighborsClassifier(n_neighbors=3)
+    knn_clf2.fit(X_train_class_example2,y_train_class_example2)
+    preds = knn_clf2.predict([[3,5]])
+
+    assert preds == ['no']
+
+    X_train_bramer_example = [
+    [0.8, 6.3],
+    [1.4, 8.1],
+    [2.1, 7.4],
+    [2.6, 14.3],
+    [6.8, 12.6],
+    [8.8, 9.8],
+    [9.2, 11.6],
+    [10.8, 9.6],
+    [11.8, 9.9],
+    [12.4, 6.5],
+    [12.8, 1.1],
+    [14.0, 19.9],
+    [14.2, 18.5],
+    [15.6, 17.4],
+    [15.8, 12.2],
+    [16.6, 6.7],
+    [17.4, 4.5],
+    [18.2, 6.9],
+    [19.0, 3.4],
+    [19.6, 11.1]]
+
+    y_train_bramer_example = ["-", "-", "-", "+", "-", "+", "-", "+", "+", "+", "-", "-", "-",\
+            "-", "-", "+", "+", "+", "-", "+"]
+
+    knn_clf3 = classifiers.MyKNeighborsClassifier(n_neighbors=5)
+    knn_clf3.fit(X_train_bramer_example,y_train_bramer_example)
+    preds = knn_clf3.predict([[9.1,11.0]])
+    
+    assert preds == ['+']
 
 
 
